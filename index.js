@@ -1,7 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { Session, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 
@@ -284,10 +281,6 @@ function buildSeed(source, wireItems, options) {
       const isHead = !headWritten
       headWritten = true
       if (isHead) {
-        if (options.freshSystem || item.mode === 'preset-fresh') {
-          rebuilt.append('system/message', { turn, step, message: { id: messageId(), role: 'system', content: [], source: { kind: 'system-prompt' } } }, { surfaceOp: 'append' })
-          continue
-        }
         const unchanged = original?.type === 'system/message' && item.mode !== 'custom-new' && textOf(original.data.message.content) === item.text
         if (unchanged && item.mode !== 'custom') {
           rebuilt.append('system/message', { ...original.data, turn, step }, { surfaceOp: 'append' })
@@ -306,9 +299,9 @@ function buildSeed(source, wireItems, options) {
         continue
       }
       const text = typeof item.text === 'string' ? item.text : ''
-      if (original?.type === 'system/message' && textOf(original.data.message.content) === text && !options.freshSystem) {
+      if (original?.type === 'system/message' && textOf(original.data.message.content) === text ) {
         rebuilt.append('system/message', { ...original.data, turn, step }, { surfaceOp: 'append' })
-      } else if (!options.freshSystem && text.trim() !== '') {
+      } else if (text.trim() !== '') {
         rebuilt.append('system/message', {
           turn, step,
           message: { id: messageId(), role: 'system', content: [{ type: 'text', text }], source: { kind: 'system-prompt', sections: [] } },
@@ -322,11 +315,6 @@ function buildSeed(source, wireItems, options) {
       const original = byseq(item.ref)
       const isPrompt = (item.sourceKind ?? 'user') === 'user'
       if (isPrompt && turnHasAssistant) closeTurn()
-      if (!headWritten && options.freshSystem) {
-        openStep()
-        rebuilt.append('system/message', { turn, step, message: { id: messageId(), role: 'system', content: [], source: { kind: 'system-prompt' } } }, { surfaceOp: 'append' })
-        headWritten = true
-      }
       if (stepHasAssistant) closeStep()
       openStep()
       let data
@@ -360,11 +348,6 @@ function buildSeed(source, wireItems, options) {
         if (block?.opaque !== undefined) content.push(block.opaque)
       }
       if (content.length === 0) continue
-      if (!headWritten && options.freshSystem) {
-        openStep()
-        rebuilt.append('system/message', { turn, step, message: { id: messageId(), role: 'system', content: [], source: { kind: 'system-prompt' } } }, { surfaceOp: 'append' })
-        headWritten = true
-      }
       if (stepHasAssistant) closeStep()
       openStep()
       const original = byseq(item.ref)
@@ -410,10 +393,6 @@ function buildSeed(source, wireItems, options) {
       continue
     }
   }
-  if (!headWritten && options.freshSystem) {
-    openStep()
-    rebuilt.append('system/message', { turn, step, message: { id: messageId(), role: 'system', content: [], source: { kind: 'system-prompt' } } }, { surfaceOp: 'append' })
-  }
   closeTurn()
 
   if (options.title === undefined) {
@@ -448,14 +427,6 @@ function requestConfig(session, agent) {
   for (const key of ['provider', 'model', 'reasoningEffort']) if (pick(key) !== undefined) out[key] = pick(key)
   if (options.maxTokens !== undefined) out.maxTokens = options.maxTokens
   return out
-}
-
-function withDefaultModel(ctx, config) {
-  if (config.provider !== undefined && config.model !== undefined) return config
-  let selection
-  try { selection = ctx.get('agentDefaultModel')?.currentSelection?.() } catch {}
-  if (selection?.provider === undefined || selection?.model === undefined) return config
-  return { ...config, provider: selection.provider, model: selection.model, ...(selection.reasoningEffort === undefined || config.reasoningEffort !== undefined ? {} : { reasoningEffort: selection.reasoningEffort }) }
 }
 
 function workspaceOf(ctx, sessionId) {
@@ -551,7 +522,6 @@ async function commitRoute(ctx, payload) {
     const config = requestConfig(source.session, source.agent)
     const built = buildSeed(source.session, items, {
       configEvents: lastConfigEvents(events),
-      freshSystem: false,
       provider: config.provider,
       model: config.model,
       title: typeof payload.title === 'string' && payload.title !== '' ? payload.title : undefined,
@@ -586,188 +556,6 @@ async function commitRoute(ctx, payload) {
   }
 }
 
-async function templateRoute(ctx, payload) {
-  const templateId = str(payload, 'templateSessionId')
-  const targetId = str(payload, 'targetSessionId')
-  const keepSystem = payload.keepSystem === true
-  const template = await openSource(ctx, templateId)
-  try {
-    const target = ctx.sessions.get(SessionId(targetId))
-    const targetAgent = ctx.agents.get(SessionId(targetId))
-    const targetEvents = target === undefined ? [] : sessionEvents(target)
-    const { items } = snapshotItems(template.session)
-    const config = withDefaultModel(ctx, requestConfig(target ?? template.session, targetAgent ?? template.agent))
-    const preset = typeof payload.preset === 'string' && payload.preset !== ''
-      ? payload.preset
-      : (target !== undefined ? presetOf(ctx, target, targetEvents) : undefined) ?? ctx.get('agentPresets')?.defaultId
-    const configEvents = lastConfigEvents(targetEvents).filter((event) => event.type !== 'agent-preset/selected')
-    if (preset !== undefined) configEvents.push({ type: 'agent-preset/selected', data: { agentPreset: preset } })
-    const built = buildSeed(template.session, items, {
-      configEvents,
-      freshSystem: !keepSystem,
-      provider: config.provider,
-      model: config.model,
-      title: typeof payload.title === 'string' && payload.title !== '' ? payload.title : undefined,
-    })
-    const cwd = target?.header?.cwd ?? template.session.header?.cwd
-    const workspace = workspaceOf(ctx, SessionId(targetId)) ?? workspaceOf(ctx, template.session.id)
-    return await createContinuation(ctx, {
-      seed: built.events,
-      cwd,
-      parent: undefined,
-      preset,
-      composeFrom: undefined,
-      agentOptions: config,
-      override: keepSystem ? built.override : undefined,
-      workspace,
-      title: typeof payload.title === 'string' && payload.title !== '' ? payload.title : undefined,
-      followup: undefined,
-      archive: undefined,
-    })
-  } finally {
-    template.release()
-  }
-}
-
-function templatesDir() {
-  return join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'dsh-context-editor', 'templates')
-}
-
-function templateId(value) {
-  if (typeof value !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(value)) throw new ApiError('bad-request', 'Invalid template id')
-  return value
-}
-
-async function readTemplate(id) {
-  try {
-    return JSON.parse(await readFile(join(templatesDir(), `${templateId(id)}.json`), 'utf8'))
-  } catch (error) {
-    if (error instanceof ApiError) throw error
-    throw new ApiError('not-found', 'Template not found', 404)
-  }
-}
-
-async function writeTemplate(template) {
-  const dir = templatesDir()
-  await mkdir(dir, { recursive: true })
-  const file = join(dir, `${templateId(template.id)}.json`)
-  const temp = `${file}.${randomUUID()}.tmp`
-  await writeFile(temp, JSON.stringify(template), 'utf8')
-  await rename(temp, file)
-  return template
-}
-
-function summarize(template) {
-  const items = template.items ?? []
-  return {
-    id: template.id, name: template.name, createdAt: template.createdAt, updatedAt: template.updatedAt,
-    sourceSessionId: template.sourceSessionId ?? null, preset: template.preset ?? null,
-    count: items.length,
-    preview: (items.find((item) => item.kind === 'user' && (item.sourceKind ?? 'user') === 'user')?.blocks ?? [])
-      .filter((block) => block.type === 'text').map((block) => block.text).join(' ').slice(0, 160),
-  }
-}
-
-async function listTemplates() {
-  let names = []
-  try { names = await readdir(templatesDir()) } catch {}
-  const out = []
-  for (const name of names) {
-    if (!name.endsWith('.json')) continue
-    try { out.push(summarize(JSON.parse(await readFile(join(templatesDir(), name), 'utf8')))) } catch {}
-  }
-  return { templates: out.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)) }
-}
-
-function cleanItems(items) {
-  if (!Array.isArray(items)) throw new ApiError('bad-request', 'Invalid items')
-  return items.map((item) => {
-    const { ref, messageId, turn, step, ...rest } = item ?? {}
-    if (Array.isArray(rest.blocks)) {
-      rest.blocks = rest.blocks.map((block) => {
-        if (block?.type !== 'tool-call' || block.result === null || block.result === undefined) return block
-        const { ref: _ref, ...result } = block.result
-        return { ...block, result }
-      })
-    }
-    if (rest.kind === 'system' && rest.head) rest.mode = rest.mode === 'preset' ? 'preset-text' : rest.mode
-    return rest
-  })
-}
-
-async function saveTemplateRoute(ctx, payload) {
-  const now = Date.now()
-  let items
-  let preset
-  let sourceSessionId
-  let cwd
-  if (Array.isArray(payload.items)) items = payload.items
-  else {
-    const source = await openSource(ctx, str(payload, 'sessionId'))
-    try {
-      items = snapshotItems(source.session).items
-      preset = presetOf(ctx, source.session, sourceEventsOf(source.session))
-      sourceSessionId = source.session.id
-      cwd = source.session.header?.cwd
-    } finally {
-      source.release()
-    }
-  }
-  const name = typeof payload.name === 'string' && payload.name.trim() !== '' ? payload.name.trim() : `Template ${new Date(now).toLocaleString()}`
-  return summarize(await writeTemplate({
-    id: randomUUID(), name, createdAt: now, updatedAt: now,
-    sourceSessionId, preset, cwd, items: cleanItems(items),
-  }))
-}
-
-async function updateTemplateRoute(payload) {
-  const template = await readTemplate(str(payload, 'id'))
-  if (typeof payload.name === 'string' && payload.name.trim() !== '') template.name = payload.name.trim()
-  if (Array.isArray(payload.items)) template.items = cleanItems(payload.items)
-  template.updatedAt = Date.now()
-  return summarize(await writeTemplate(template))
-}
-
-async function deleteTemplateRoute(payload) {
-  try { await unlink(join(templatesDir(), `${templateId(str(payload, 'id'))}.json`)) } catch {}
-  return { deleted: true }
-}
-
-async function getTemplateRoute(payload) {
-  const template = await readTemplate(str(payload, 'id'))
-  return { ...summarize(template), items: template.items ?? [] }
-}
-
-async function startTemplateRoute(ctx, payload) {
-  const template = await readTemplate(str(payload, 'id'))
-  const keepSystem = payload.keepSystem === true
-  const targetId = str(payload, 'targetSessionId', true)
-  const target = targetId === undefined ? undefined : ctx.sessions.get(SessionId(targetId))
-  const targetAgent = targetId === undefined ? undefined : ctx.agents.get(SessionId(targetId))
-  const targetEvents = target === undefined ? [] : sessionEvents(target)
-  const config = withDefaultModel(ctx, requestConfig(target, targetAgent))
-  const roster = ctx.get('agentPresets')
-  const preset = (typeof payload.preset === 'string' && payload.preset !== '' ? payload.preset : undefined)
-    ?? (target !== undefined ? presetOf(ctx, target, targetEvents) : undefined)
-    ?? roster?.defaultId
-  const configEvents = lastConfigEvents(targetEvents).filter((event) => event.type !== 'agent-preset/selected')
-  if (preset !== undefined) configEvents.push({ type: 'agent-preset/selected', data: { agentPreset: preset } })
-  const items = (template.items ?? []).map((item) => item.kind === 'system' && item.head && item.mode === 'preset-text' ? { ...item, mode: 'custom-new' } : item)
-  const built = buildSeed(null, items, {
-    configEvents, freshSystem: !keepSystem, provider: config.provider, model: config.model, title: template.name,
-  })
-  let workspace = targetId === undefined ? undefined : workspaceOf(ctx, SessionId(targetId))
-  if (workspace === undefined && template.sourceSessionId) workspace = workspaceOf(ctx, SessionId(template.sourceSessionId))
-  if (workspace === undefined && typeof payload.workspaceId === 'string') workspace = ctx.workspaceRegistry.list().find((w) => w.id === payload.workspaceId)
-  const cwd = target?.header?.cwd ?? template.cwd ?? workspace?.path
-  return createContinuation(ctx, {
-    seed: built.events, cwd, parent: undefined, preset, composeFrom: undefined, agentOptions: config,
-    override: keepSystem ? built.override : undefined, workspace,
-    title: typeof payload.title === 'string' && payload.title !== '' ? payload.title : template.name,
-    followup: undefined, archive: undefined,
-  })
-}
-
 function toolsOf(session) {
   let header
   try { header = session?.requestHeader?.() } catch {}
@@ -775,10 +563,7 @@ function toolsOf(session) {
 }
 
 async function toolsRoute(ctx, payload) {
-  let sessionId = str(payload, 'sessionId', true)
-  if (sessionId === undefined && typeof payload.templateId === 'string') {
-    try { sessionId = (await readTemplate(payload.templateId)).sourceSessionId ?? undefined } catch {}
-  }
+  const sessionId = str(payload, 'sessionId', true)
   if (sessionId !== undefined) {
     try {
       const source = await openSource(ctx, sessionId)
@@ -794,15 +579,6 @@ async function toolsRoute(ctx, payload) {
     if (tools.length > best.length) best = tools
   }
   return { tools: best }
-}
-
-function presetsRoute(ctx) {
-  const roster = ctx.get('agentPresets')
-  if (roster === undefined) return { presets: [], defaultId: null }
-  return roster.list().then((presets) => ({
-    presets: presets.filter((preset) => preset.broken === undefined).map((preset) => ({ id: preset.id, name: preset.name ?? preset.id })),
-    defaultId: roster.defaultId ?? null,
-  }))
 }
 
 function header(req, key) {
@@ -859,15 +635,7 @@ export function apply(ctx) {
   const routes = {
     snapshot: (payload) => snapshotRoute(ctx, payload),
     commit: (payload) => commitRoute(ctx, payload),
-    template: (payload) => templateRoute(ctx, payload),
-    presets: () => presetsRoute(ctx),
     tools: (payload) => toolsRoute(ctx, payload),
-    'templates/list': () => listTemplates(),
-    'templates/get': (payload) => getTemplateRoute(payload),
-    'templates/save': (payload) => saveTemplateRoute(ctx, payload),
-    'templates/update': (payload) => updateTemplateRoute(payload),
-    'templates/delete': (payload) => deleteTemplateRoute(payload),
-    'templates/start': (payload) => startTemplateRoute(ctx, payload),
   }
 
   ctx.on('agent/created', ({ agent }) => {

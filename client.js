@@ -11,13 +11,7 @@ window.__ModuleLoader__.load({
     try { prims = require('@deepseek-ai/dsh-client-ui-primitives') ?? {} } catch {}
     const fallbackEdit = ({ size }) => h('svg', { width: size ?? 16, height: size ?? 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
       h('path', { d: 'M10.8 2.7a1.4 1.4 0 0 1 2 2L5.6 11.9 3 12.6l.7-2.6z' }), h('path', { d: 'M9.6 3.9l2 2' }))
-    const fallbackLayers = ({ size }) => h('svg', { width: size ?? 16, height: size ?? 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, strokeLinejoin: 'round', 'aria-hidden': true },
-      h('path', { d: 'M8 2.5 14 5.5 8 8.5 2 5.5z' }), h('path', { d: 'M2 8.5l6 3 6-3' }), h('path', { d: 'M2 11l6 3 6-3' }))
-    const fallbackSave = ({ size }) => h('svg', { width: size ?? 16, height: size ?? 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, strokeLinejoin: 'round', 'aria-hidden': true },
-      h('path', { d: 'M3 2.5h8l2 2v9H3z' }), h('path', { d: 'M5.5 2.5v3h5v-3' }), h('rect', { x: 5, y: 9, width: 6, height: 4.5 }))
     const EditIcon = typeof prims.IconEditOutlineRegular === 'function' || typeof prims.IconEditOutlineRegular === 'object' ? prims.IconEditOutlineRegular : fallbackEdit
-    const LayersIcon = prims.IconLayersOutlineRegular ?? fallbackLayers
-    const SaveIcon = prims.IconSaveOutlineRegular ?? fallbackSave
     let editSvgMarkup = null
     function editSvg() {
       if (editSvgMarkup !== null) return editSvgMarkup
@@ -35,15 +29,12 @@ window.__ModuleLoader__.load({
     const API = 'api/dsh-context-editor'
     const HEADER = 'x-dsh-context-editor'
     const NS = 'dshContextEditor'
-    const PANEL_ID = 'dsh-context-templates'
 
     const en = {
       edit: 'Edit context',
       editMessage: 'Edit message',
-      saveTemplate: 'Save as template',
       editTitle: 'Context editor',
       editMessageTitle: 'Edit message',
-      editTemplateTitle: 'Edit template',
       loading: 'Loading context…',
       busy: 'This chat is running. Wait until it is idle before saving.',
       systemHead: 'System prompt',
@@ -97,29 +88,8 @@ window.__ModuleLoader__.load({
       confirmCloseHint: 'Your changes to this context will be lost.',
       discard: 'Discard',
       keep: 'Cancel',
-      confirmDeleteHint: 'This cannot be undone.',
       notFound: 'This message is not in the model context (it may have been compacted).',
-      template: 'Template',
-      templates: 'Templates',
-      templateTitle: 'Start from a template',
-      templateHint: 'Creates a new chat with the template history and the mode selected here.',
-      keepSystem: "Use the template's system prompt",
-      templateSearch: 'Search templates…',
-      templateEmpty: 'No templates yet. Use "Save as template" in a chat\'s ⋯ menu.',
-      templateWorking: 'Creating chat…',
-      templateName: 'Template name',
-      templateSaved: 'Saved as template "{name}"',
-      templatesHint: 'Saved chat contexts. Start a new chat from one, edit its messages, or delete it.',
-      start: 'Start chat',
-      mode: 'Mode',
-      modeDefault: 'Default mode',
-      rename: 'Rename',
-      editItems: 'Edit messages',
-      del: 'Delete',
-      confirmDelete: 'Delete template "{name}"?',
-      created: 'Updated {time}',
       ok: 'OK',
-      untitled: 'Untitled',
       autoCorrected: 'Auto-corrected "{from}" → "{to}"',
       jsonRepaired: 'Arguments JSON repaired',
       unknownTool: 'Tool "{name}" is not available in this chat',
@@ -136,10 +106,8 @@ window.__ModuleLoader__.load({
     const th = {
       edit: 'แก้ไขบริบท',
       editMessage: 'แก้ไขข้อความ',
-      saveTemplate: 'บันทึกเป็นเทมเพลต',
       editTitle: 'ตัวแก้ไขบริบท',
       editMessageTitle: 'แก้ไขข้อความ',
-      editTemplateTitle: 'แก้ไขเทมเพลต',
       loading: 'กำลังโหลดบริบท…',
       busy: 'แชทนี้กำลังทำงานอยู่ รอให้ว่างก่อนบันทึก',
       systemHead: 'System prompt',
@@ -193,29 +161,8 @@ window.__ModuleLoader__.load({
       confirmCloseHint: 'การเปลี่ยนแปลงในบริบทนี้จะหายไป',
       discard: 'ทิ้ง',
       keep: 'ยกเลิก',
-      confirmDeleteHint: 'ย้อนกลับไม่ได้',
       notFound: 'ข้อความนี้ไม่อยู่ในบริบทของโมเดล (อาจถูกย่อไปแล้ว)',
-      template: 'เทมเพลต',
-      templates: 'เทมเพลต',
-      templateTitle: 'เริ่มจากเทมเพลต',
-      templateHint: 'สร้างแชทใหม่จากประวัติในเทมเพลต โดยใช้โหมดที่เลือกไว้ตรงนี้',
-      keepSystem: 'ใช้ system prompt ของเทมเพลต',
-      templateSearch: 'ค้นหาเทมเพลต…',
-      templateEmpty: 'ยังไม่มีเทมเพลต ใช้ "บันทึกเป็นเทมเพลต" ในเมนู ⋯ ของแชท',
-      templateWorking: 'กำลังสร้างแชท…',
-      templateName: 'ชื่อเทมเพลต',
-      templateSaved: 'บันทึกเทมเพลต "{name}" แล้ว',
-      templatesHint: 'บริบทแชทที่บันทึกไว้ เริ่มแชทใหม่ แก้ไขข้อความ หรือลบได้',
-      start: 'เริ่มแชท',
-      mode: 'โหมด',
-      modeDefault: 'โหมดเริ่มต้น',
-      rename: 'เปลี่ยนชื่อ',
-      editItems: 'แก้ไขข้อความ',
-      del: 'ลบ',
-      confirmDelete: 'ลบเทมเพลต "{name}" หรือไม่?',
-      created: 'อัปเดต {time}',
       ok: 'ตกลง',
-      untitled: 'ไม่มีชื่อ',
       autoCorrected: 'แก้ไขอัตโนมัติ "{from}" → "{to}"',
       jsonRepaired: 'ซ่อม JSON ของอาร์กิวเมนต์แล้ว',
       unknownTool: 'ไม่มีเครื่องมือ "{name}" ในแชทนี้',
@@ -674,7 +621,6 @@ window.__ModuleLoader__.load({
     }
 
     function Editor({ ctx, t, source, focus, startRaw, onClose, ask }) {
-      const isTemplate = source.kind === 'template'
       const [state, setState] = useState({ phase: 'loading' })
       const [items, setItems] = useState([])
       const [dirty, setDirty] = useState(false)
@@ -692,12 +638,12 @@ window.__ModuleLoader__.load({
       const [tools, setTools] = useState([])
 
       useEffect(() => {
-        call('tools', isTemplate ? { templateId: source.id } : { sessionId: source.sessionId }).then((value) => setTools(value.tools ?? []), () => {})
+        call('tools', { sessionId: source.sessionId }).then((value) => setTools(value.tools ?? []), () => {})
       }, [])
 
       useEffect(() => {
         let alive = true
-        const load = isTemplate ? call('templates/get', { id: source.id }) : call('snapshot', { sessionId: source.sessionId })
+        const load = call('snapshot', { sessionId: source.sessionId })
         load.then((value) => {
           if (!alive) return
           const hydrated = hydrate(value.items)
@@ -708,8 +654,8 @@ window.__ModuleLoader__.load({
             if (i >= 0) setFocusKey(hydrated[i]._key)
             else { setSingle(false); missing = true }
           }
-          const row = isTemplate ? undefined : sessionRow(ctx, source.sessionId)
-          setTitle((isTemplate ? value.name : (row?.title ?? row?.displayTitle)) ?? '')
+          const row = sessionRow(ctx, source.sessionId)
+          setTitle((row?.title ?? row?.displayTitle) ?? '')
           setState({ phase: 'ready', snapshot: value, missing })
         }, (err) => { if (alive) setState({ phase: 'error', message: err.message }) })
         return () => { alive = false }
@@ -724,20 +670,13 @@ window.__ModuleLoader__.load({
 
       const focusIndex = focusKey === null ? -1 : items.findIndex((it) => it._key === focusKey)
       const focusItem = focusIndex >= 0 ? items[focusIndex] : undefined
-      const canRegenerate = !isTemplate && single && focusItem?.kind === 'user' && (focusItem.sourceKind ?? 'user') === 'user'
+      const canRegenerate = single && focusItem?.kind === 'user' && (focusItem.sourceKind ?? 'user') === 'user'
       const lastIsUser = items.length > 0 && items[items.length - 1].kind === 'user' && (items[items.length - 1].sourceKind ?? 'user') === 'user'
 
       const save = async () => {
         setSaving(true)
         setError(null)
         try {
-          if (isTemplate) {
-            await call('templates/update', { id: source.id, name: title.trim() || undefined, items: strip(items) })
-            setDirty(false)
-            source.onSaved?.()
-            onClose()
-            return
-          }
           let payloadItems = items
           let resendLast = resend && lastIsUser
           if (canRegenerate && regenerate) {
@@ -798,7 +737,7 @@ window.__ModuleLoader__.load({
               `＋ ${t(kind === 'user' ? 'addUser' : kind === 'assistant' ? 'addAssistant' : 'addSystem')}`))))
       }
 
-      const heading = isTemplate ? t('editTemplateTitle') : single ? t('editMessageTitle') : t('editTitle')
+      const heading = single ? t('editMessageTitle') : t('editTitle')
       return h('div', { style: { ...css.overlay, ...(single ? css.overlayTop : {}) }, onMouseDown: (e) => { if (e.target === e.currentTarget) close() }, 'data-dsh-context-editor': '' },
         h('div', { style: { ...css.panel, ...(single ? { width: 'min(860px, 100%)' } : {}) }, role: 'dialog', 'aria-label': heading },
           h('div', { style: css.head },
@@ -817,37 +756,17 @@ window.__ModuleLoader__.load({
             h(IconButton, { title: t('cancel'), onClick: close }, '✕')),
           h('div', { style: css.body }, body),
           h('div', { style: css.foot },
-            isTemplate || !replace
-              ? h('label', { style: { ...css.row, gap: 6 } }, h('span', { style: css.label }, isTemplate ? t('templateName') : t('titleLabel')),
+            !replace
+              ? h('label', { style: { ...css.row, gap: 6 } }, h('span', { style: css.label }, t('titleLabel')),
                 h('input', { style: { ...css.input, width: 240 }, value: title, onChange: (e) => setTitle(e.target.value), onKeyDown: (e) => e.stopPropagation() }))
               : null,
-            isTemplate ? null : h('label', { style: { ...css.row, gap: 4 } }, h('input', { type: 'checkbox', checked: replace, onChange: (e) => setReplace(e.target.checked) }), t('replace')),
+            h('label', { style: { ...css.row, gap: 4 } }, h('input', { type: 'checkbox', checked: replace, onChange: (e) => setReplace(e.target.checked) }), t('replace')),
             canRegenerate ? h('label', { style: { ...css.row, gap: 4 } }, h('input', { type: 'checkbox', checked: regenerate, onChange: (e) => setRegenerate(e.target.checked) }), t('regenerate')) : null,
-            !isTemplate && !single && lastIsUser ? h('label', { style: { ...css.row, gap: 4 } }, h('input', { type: 'checkbox', checked: resend, onChange: (e) => setResend(e.target.checked) }), t('resend')) : null,
+            !single && lastIsUser ? h('label', { style: { ...css.row, gap: 4 } }, h('input', { type: 'checkbox', checked: resend, onChange: (e) => setResend(e.target.checked) }), t('resend')) : null,
             h('span', { style: { flex: 1 } }),
             error ? h('span', { style: css.warn }, fill(t('error'), { message: error })) : null,
             h('button', { type: 'button', style: css.btn, onClick: close }, t('cancel')),
             h('button', { type: 'button', style: { ...css.primary, opacity: saving || state.phase !== 'ready' ? 0.6 : 1 }, disabled: saving || state.phase !== 'ready', onClick: save, 'data-ctx-save': '' }, saving ? t('saving') : t('save')))))
-    }
-
-    function NameDialog({ t, title, initial, onSubmit, onClose }) {
-      const [value, setValue] = useState(initial ?? '')
-      const [busy, setBusy] = useState(false)
-      const [error, setError] = useState(null)
-      useEscape(onClose)
-      const submit = async () => {
-        setBusy(true)
-        try { await onSubmit(value.trim()); onClose() } catch (err) { setError(err.message); setBusy(false) }
-      }
-      return h('div', { style: { ...css.overlay, ...css.overlayTop }, onMouseDown: (e) => { if (e.target === e.currentTarget) onClose() } },
-        h('div', { style: { ...css.panel, width: 'min(460px, 100%)' }, role: 'dialog', 'aria-label': title },
-          h('div', { style: css.head }, h('strong', null, title)),
-          h('div', { style: css.body },
-            h('input', { autoFocus: true, style: { ...css.input, width: '100%' }, value, onChange: (e) => setValue(e.target.value), onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter') submit() }, 'data-ctx-name': '' }),
-            error ? h('span', { style: css.warn }, fill(t('error'), { message: error })) : null),
-          h('div', { style: css.foot }, h('span', { style: { flex: 1 } }),
-            h('button', { type: 'button', style: css.btn, onClick: onClose }, t('cancel')),
-            h('button', { type: 'button', style: css.primary, disabled: busy, onClick: submit, 'data-ctx-name-ok': '' }, t('ok')))))
     }
 
     function ConfirmDialog({ t, title, message, confirmLabel, danger, onAnswer }) {
@@ -861,32 +780,6 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', style: css.btn, onClick: () => onAnswer(false) }, t('keep')),
             h('button', { type: 'button', autoFocus: true, style: { ...css.primary, ...(danger ? { background: 'var(--dsw-alias-state-danger-primary, #e5484d)' } : {}) }, onClick: () => onAnswer(true), 'data-ctx-confirm-ok': '' }, confirmLabel ?? t('ok')))))
     }
-
-    function Toast({ text, onClose }) {
-      useEffect(() => { const timer = setTimeout(onClose, 2600); return () => clearTimeout(timer) }, [])
-      return h('div', { style: { position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 2147483001, padding: '10px 16px', borderRadius: 10, background: 'var(--dsw-alias-bg-layer-1, #222)', color: 'var(--dsw-alias-label-primary, #eee)', border, boxShadow: '0 6px 20px rgba(0,0,0,.35)', fontSize: 13 }, 'data-ctx-toast': '' }, text)
-    }
-
-    function usePresets() {
-      const [presets, setPresets] = useState({ presets: [], defaultId: null })
-      useEffect(() => { call('presets').then(setPresets, () => {}) }, [])
-      return presets
-    }
-
-    function useTemplates() {
-      const [state, setState] = useState({ phase: 'loading', templates: [] })
-      const reload = useCallback(() => {
-        call('templates/list').then((value) => setState({ phase: 'ready', templates: value.templates }), (err) => setState({ phase: 'error', templates: [], message: err.message }))
-      }, [])
-      useEffect(() => {
-        reload()
-        const onChange = () => reload()
-        window.addEventListener('dsh-context-editor:templates', onChange)
-        return () => window.removeEventListener('dsh-context-editor:templates', onChange)
-      }, [])
-      return [state, reload]
-    }
-    const templatesChanged = () => window.dispatchEvent(new Event('dsh-context-editor:templates'))
 
     return {
       inject: ['slots', 'locale', 'sessions'],
@@ -928,28 +821,13 @@ window.__ModuleLoader__.load({
           layers = []
         })
 
-        const toast = (text) => pushLayer((close) => h(Toast, { text, onClose: close }))
         const ask = (options) => new Promise((resolve) => {
           pushLayer((close) => h(ConfirmDialog, { t, ...options, onAnswer: (answer) => { close(); resolve(answer) } }))
         })
         const openEditor = (sessionId, focus, startRaw) => pushLayer((close) => h(Editor, { ctx, t, ask, source: { kind: 'session', sessionId }, focus, startRaw, onClose: close }))
-        const openTemplateEditor = (id) => pushLayer((close) => h(Editor, { ctx, t, ask, source: { kind: 'template', id, onSaved: templatesChanged }, onClose: close }))
-        const saveAsTemplate = (sessionId) => {
-          const row = sessionRow(ctx, sessionId)
-          pushLayer((close) => h(NameDialog, {
-            t, title: t('saveTemplate'), initial: row?.title ?? row?.displayTitle ?? '', onClose: close,
-            onSubmit: async (name) => {
-              const saved = await call('templates/save', { sessionId, name })
-              templatesChanged()
-              toast(fill(t('templateSaved'), { name: saved.name }))
-            },
-          }))
-        }
-
         const menus = typeof ctx.get === 'function' ? ctx.get('contextMenus') : undefined
         try {
           ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({ name: 'contextMenu.icon', key: 'dsh-context-editor.edit' }, () => h(EditIcon, { size: 16 })))
-          ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({ name: 'contextMenu.icon', key: 'dsh-context-editor.template' }, () => h(SaveIcon, { size: 16 })))
         } catch {}
         if (menus && typeof menus.register === 'function') {
           for (const target of ['sessionHeader', 'session']) {
@@ -960,7 +838,6 @@ window.__ModuleLoader__.load({
                 if (!sessionId) return []
                 return [
                   { id: 'edit-context', label: t('edit'), icon: { key: 'dsh-context-editor.edit' }, run: () => { openEditor(sessionId) } },
-                  { id: 'save-template', label: t('saveTemplate'), icon: { key: 'dsh-context-editor.template' }, run: () => { saveAsTemplate(sessionId) } },
                 ]
               },
             }))
@@ -1143,141 +1020,6 @@ window.__ModuleLoader__.load({
           }
         })
 
-        function TemplatePicker({ sessionId, onClose, anchor }) {
-          const [query, setQuery] = useState('')
-          const [keepSystem, setKeepSystem] = useState(false)
-          const [working, setWorking] = useState(false)
-          const [error, setError] = useState(null)
-          const [state] = useTemplates()
-          useEscape(onClose)
-          const rows = useMemo(() => {
-            const q = query.trim().toLowerCase()
-            return state.templates.filter((row) => q === '' || `${row.name} ${row.preview}`.toLowerCase().includes(q))
-          }, [state, query])
-          const rect = anchor?.getBoundingClientRect?.()
-          const style = {
-            ...css.pop, width: 380, maxHeight: 460,
-            top: rect ? Math.min(rect.bottom + 6, window.innerHeight - 470) : 80,
-            left: rect ? Math.max(8, Math.min(rect.right - 380, window.innerWidth - 388)) : 80,
-          }
-          const start = async (row) => {
-            setWorking(true)
-            setError(null)
-            try {
-              const preset = sessionRow(ctx, sessionId)?.projectionValues?.agentPreset
-              const value = await call('templates/start', { id: row.id, targetSessionId: sessionId, keepSystem, preset: typeof preset === 'string' ? preset : undefined })
-              onClose()
-              await navigateTo(ctx, value.sessionId)
-            } catch (err) {
-              setError(err.message)
-              setWorking(false)
-            }
-          }
-          return h(React.Fragment, null,
-            h('div', { style: { position: 'fixed', inset: 0, zIndex: 2147482999 }, onMouseDown: onClose }),
-            h('div', { style, role: 'dialog', 'aria-label': t('templateTitle'), 'data-dsh-template-picker': '' },
-              h('strong', null, t('templateTitle')),
-              h('span', { style: css.label }, t('templateHint')),
-              h('input', { autoFocus: true, style: css.input, placeholder: t('templateSearch'), value: query, onChange: (e) => setQuery(e.target.value), onKeyDown: (e) => e.stopPropagation() }),
-              h('label', { style: { ...css.row, gap: 6, fontSize: 12 } }, h('input', { type: 'checkbox', checked: keepSystem, onChange: (e) => setKeepSystem(e.target.checked) }), t('keepSystem')),
-              error ? h('span', { style: css.warn }, fill(t('error'), { message: error })) : null,
-              working ? h('span', { style: css.label }, t('templateWorking')) : null,
-              h('div', { style: { overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 2, minHeight: 60 } },
-                state.phase === 'ready' && rows.length === 0 ? h('span', { style: { opacity: 0.6, padding: 8 } }, t('templateEmpty')) : null,
-                rows.map((row) => h('button', {
-                  key: row.id, type: 'button', disabled: working, 'data-template-row': row.id,
-                  style: { ...css.btn, border: 0, textAlign: 'left', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 },
-                  onMouseEnter: (e) => { e.currentTarget.style.background = 'var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.12))' },
-                  onMouseLeave: (e) => { e.currentTarget.style.background = 'transparent' },
-                  onClick: () => start(row),
-                },
-                h('span', { style: { fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.name || t('untitled')),
-                h('span', { style: { ...css.label, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, `${fill(t('count'), { n: row.count })} · ${row.preview}`))))))
-        }
-
-        function TemplateChip(props) {
-          const sessionId = props.sessionId
-          const ref = useRef(null)
-          const [open, setOpen] = useState(false)
-          if (sessionId === undefined) return null
-          return h(React.Fragment, null,
-            h('button', { ref, type: 'button', style: css.chip, 'data-dsh-template-chip': '', onClick: () => setOpen((v) => !v) },
-              h(LayersIcon, { size: 14 }), t('template'), h('span', { 'aria-hidden': true, style: { opacity: 0.6, fontSize: 10 } }, '▾')),
-            open ? ReactDOM.createPortal(h(TemplatePicker, { sessionId, anchor: ref.current, onClose: () => setOpen(false) }), document.body) : null)
-        }
-        ctx.slots.inject('conversation.hero.options', () => ctx.slots.register({
-          name: 'conversation.hero.options', id: 'dsh-context-editor-template', order: 10,
-        }, TemplateChip))
-
-        function TemplateRow({ row, presets, onChanged }) {
-          const [preset, setPreset] = useState('')
-          const [keepSystem, setKeepSystem] = useState(false)
-          const [busy, setBusy] = useState(false)
-          const [error, setError] = useState(null)
-          const start = async () => {
-            setBusy(true)
-            setError(null)
-            try {
-              const value = await call('templates/start', { id: row.id, keepSystem, preset: preset || undefined })
-              await navigateTo(ctx, value.sessionId)
-            } catch (err) { setError(err.message) } finally { setBusy(false) }
-          }
-          const rename = () => pushLayer((close) => h(NameDialog, {
-            t, title: t('rename'), initial: row.name, onClose: close,
-            onSubmit: async (name) => { await call('templates/update', { id: row.id, name }); onChanged() },
-          }))
-          const remove = async () => {
-            if (!(await ask({ title: fill(t('confirmDelete'), { name: row.name }), message: t('confirmDeleteHint'), confirmLabel: t('del'), danger: true }))) return
-            await call('templates/delete', { id: row.id })
-            onChanged()
-          }
-          return h('div', { style: css.card, 'data-template-card': row.id },
-            h('div', { style: css.row },
-              h('strong', { style: { fontSize: 14 } }, row.name || t('untitled')),
-              h('span', { style: css.label }, fill(t('count'), { n: row.count })),
-              h('span', { style: css.label }, fill(t('created'), { time: new Date(row.updatedAt).toLocaleString() })),
-              h('span', { style: { flex: 1 } }),
-              h('button', { type: 'button', style: css.btn, onClick: rename }, t('rename')),
-              h('button', { type: 'button', style: css.btn, onClick: () => openTemplateEditor(row.id), 'data-template-edit': '' }, t('editItems')),
-              h('button', { type: 'button', style: { ...css.btn, color: 'var(--dsw-alias-state-warn-primary, #e5484d)' }, onClick: remove }, t('del'))),
-            row.preview ? h('div', { style: { opacity: 0.75, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.preview) : null,
-            h('div', { style: css.row },
-              h('span', { style: css.label }, t('mode')),
-              h('select', { style: { ...css.input, fontSize: 12, height: 28, padding: '0 6px' }, value: preset, onChange: (e) => setPreset(e.target.value) },
-                h('option', { value: '' }, t('modeDefault')),
-                presets.presets.map((p) => h('option', { key: p.id, value: p.id }, p.name))),
-              h('label', { style: { ...css.row, gap: 4, fontSize: 12 } }, h('input', { type: 'checkbox', checked: keepSystem, onChange: (e) => setKeepSystem(e.target.checked) }), t('keepSystem')),
-              h('span', { style: { flex: 1 } }),
-              error ? h('span', { style: css.warn }, fill(t('error'), { message: error })) : null,
-              h('button', { type: 'button', style: css.primary, disabled: busy, onClick: start, 'data-template-start': '' }, busy ? t('templateWorking') : t('start'))))
-        }
-
-        function TemplatesPage() {
-          const [state, reload] = useTemplates()
-          const presets = usePresets()
-          return h('div', { style: { height: '100%', overflow: 'auto', boxSizing: 'border-box', padding: '28px 32px', color: 'var(--dsw-alias-label-primary, inherit)' }, 'data-dsh-templates-page': '' },
-            h('div', { style: { maxWidth: 900, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 } },
-              h('div', { style: css.row },
-                h('h2', { style: { margin: 0, fontSize: 20, fontWeight: 600 } }, t('templates')),
-                h('span', { style: { flex: 1 } }),
-                h('button', { type: 'button', style: css.btn, onClick: reload }, '↻')),
-              h('span', { style: css.label }, t('templatesHint')),
-              state.phase === 'loading' ? h('span', { style: { opacity: 0.6 } }, t('loading')) : null,
-              state.phase === 'error' ? h('span', { style: css.warn }, fill(t('error'), { message: state.message })) : null,
-              state.phase === 'ready' && state.templates.length === 0 ? h('span', { style: { opacity: 0.6 } }, t('templateEmpty')) : null,
-              state.templates.map((row) => h(TemplateRow, { key: row.id, row, presets, onChanged: reload }))))
-        }
-
-        function TemplatesIcon({ size }) {
-          return h(LayersIcon, { size: size ?? 16 })
-        }
-
-        try {
-          ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, TemplatesPage))
-          ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-            name: 'sidebar.panellist', id: PANEL_ID, order: 40, label: () => t('templates'),
-          }, TemplatesIcon))
-        } catch {}
       },
     }
   },
