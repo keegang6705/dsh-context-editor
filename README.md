@@ -4,7 +4,7 @@ DeepSeek Harness plugin for editing any message in a chat's model context.
 
 ## Features
 
-- **⋯ menu → Edit context** (chat header or sidebar chat row): full editor for the whole context — system prompt, system notes, user and context messages, assistant text, reasoning, tool calls and tool results. Delete, reorder and insert messages and blocks.
+- **⋯ menu → Edit context** (chat header or sidebar chat row): full editor for the whole context — system prompt, system notes, user and context messages, assistant text, reasoning, tool calls and tool results. Drag the ⋮⋮ handle to reorder messages and blocks (or focus it and press Alt+↑/↓); delete and insert controls appear on hover.
 - **✎ in Chat**: user messages have ✎ next to the copy button; assistant replies have ✎ in their action row. Opens an editor for that message only.
 - **Trajectory**: hover a row for ✎, or open a row's **Raw** tab and use **Edit message** / **Raw JSON** (double-click a raw block also opens the editor).
 - **Raw JSON** mode edits a message as JSON.

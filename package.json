@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-editor",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Edit every message in a DeepSeek Harness chat context: system prompt, user and context messages, assistant text, reasoning, tool calls and results, in Chat and Trajectory.",
   "type": "module",
   "license": "MIT",

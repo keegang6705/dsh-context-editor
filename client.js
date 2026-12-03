@@ -61,6 +61,7 @@ window.__ModuleLoader__.load({
       addResult: 'Add result',
       remove: 'Delete',
       up: 'Move up',
+      dragHint: 'Drag to reorder (Alt+↑/↓)',
       down: 'Move down',
       modeKeep: 'Mode prompt (follows the chat mode)',
       modeCustom: 'Custom prompt (pinned)',
@@ -134,6 +135,7 @@ window.__ModuleLoader__.load({
       addResult: 'เพิ่มผลลัพธ์',
       remove: 'ลบ',
       up: 'เลื่อนขึ้น',
+      dragHint: 'ลากเพื่อจัดลำดับ (Alt+↑/↓)',
       down: 'เลื่อนลง',
       modeKeep: 'Prompt ของโหมด (ตามโหมดของแชท)',
       modeCustom: 'Prompt กำหนดเอง (ตรึงไว้)',
@@ -414,7 +416,7 @@ window.__ModuleLoader__.load({
       return JSON.stringify(next, null, 2)
     }
 
-    function ToolCallEditor({ t, block, onChange, tools, head }) {
+    function ToolCallEditor({ t, block, onChange, tools, head, handle }) {
       const [note, setNote] = useState(null)
       const listId = useMemo(() => `dsh-ctx-tools-${key()}`, [])
       const tool = (tools ?? []).find((one) => one.name === block.name)
@@ -446,8 +448,9 @@ window.__ModuleLoader__.load({
       }
       for (const [i, p] of check.problems.entries()) warnings.push(h('span', { key: `p${i}`, style: css.warn }, problemText(p)))
       return h('div', { style: css.nested },
-        h('div', { style: css.row },
-          h('span', { style: css.label }, t('toolCall')),
+        h('div', { style: { ...css.row, gap: 4 } },
+          handle,
+          h('span', { style: { ...css.label, marginRight: 4 } }, t('toolCall')),
           h('input', {
             style: { ...css.input, minWidth: 200 }, value: block.name ?? '', placeholder: t('toolName'), list: listId,
             onChange: (e) => { setNote(null); onChange({ ...block, name: e.target.value }) }, onBlur: onNameBlur,
@@ -468,12 +471,78 @@ window.__ModuleLoader__.load({
         note ? h('span', { style: { ...css.label, opacity: 0.85 }, 'data-ctx-note': '' }, `✓ ${note}`) : null)
     }
 
-    function BlockEditor({ t, block, onChange, onRemove, onMove, index, total, show, tools }) {
-      const moves = () => [
-        h(IconButton, { key: 'up', title: t('up'), onClick: () => onMove(-1), disabled: index === 0 }, '↑'),
-        h(IconButton, { key: 'down', title: t('down'), onClick: () => onMove(1), disabled: index === total - 1 }, '↓'),
-      ]
-      const headRow = (label) => h('div', { style: css.row }, h('span', { style: css.label }, label), h('span', { style: { flex: 1 } }), ...moves(), h(IconButton, { title: t('remove'), onClick: onRemove }, '✕'))
+
+    function reorder(list, fromKey, toKey, position) {
+      const from = list.findIndex((x) => x._key === fromKey)
+      if (from < 0 || fromKey === toKey) return list
+      const next = [...list]
+      const [moved] = next.splice(from, 1)
+      let to = next.findIndex((x) => x._key === toKey)
+      if (to < 0) return list
+      if (position === 'after') to += 1
+      next.splice(to, 0, moved)
+      return next
+    }
+
+    const GRIP = h('svg', { width: 12, height: 14, viewBox: '0 0 12 14', fill: 'currentColor', 'aria-hidden': true },
+      [[3, 2.5], [9, 2.5], [3, 7], [9, 7], [3, 11.5], [9, 11.5]].map(([cx, cy]) => h('circle', { key: `${cx}-${cy}`, cx, cy, r: 1.3 })))
+
+    function Draggable({ kind, id, t, enabled, onDropFrom, onKeyMove, style, attrs, children }) {
+      const [armed, setArmed] = useState(false)
+      const [over, setOver] = useState(null)
+      const [hover, setHover] = useState(false)
+      const type = `application/x-dsh-ctx-${kind}`
+      const accent = 'var(--dsw-alias-button-primary-fill, #4d6bfe)'
+      const handle = enabled ? h('span', {
+        role: 'button', tabIndex: 0, title: t('dragHint'), 'aria-label': t('dragHint'), 'data-ctx-drag': kind,
+        draggable: true,
+        onDragStart: (e) => {
+          e.stopPropagation()
+          e.dataTransfer.setData(type, id)
+          e.dataTransfer.effectAllowed = 'move'
+          const card = e.currentTarget.closest('[data-ctx-draggable]')
+          if (card) { try { e.dataTransfer.setDragImage(card, 24, 16) } catch {} }
+          setArmed(true)
+        },
+        onDragEnd: () => { setArmed(false); setOver(null) },
+        onKeyDown: (e) => {
+          if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+          e.preventDefault()
+          e.stopPropagation()
+          onKeyMove(e.key === 'ArrowUp' ? -1 : 1)
+        },
+        style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 16, height: 22, marginLeft: -4, borderRadius: 4, cursor: armed ? 'grabbing' : 'grab', opacity: hover ? 0.6 : 0.2, transition: 'opacity .12s' },
+      }, GRIP) : null
+      const shadow = over === 'before' ? `inset 0 2px 0 0 ${accent}` : over === 'after' ? `inset 0 -2px 0 0 ${accent}` : undefined
+      return h('div', {
+        ...attrs,
+        'data-ctx-draggable': '',
+        style: { ...style, ...(shadow ? { boxShadow: shadow } : {}) },
+        onMouseEnter: () => setHover(true),
+        onMouseLeave: () => setHover(false),
+        onDragOver: (e) => {
+          if (!enabled || !e.dataTransfer.types.includes(type)) return
+          e.preventDefault()
+          e.stopPropagation()
+          const r = e.currentTarget.getBoundingClientRect()
+          setOver(e.clientY < r.top + r.height / 2 ? 'before' : 'after')
+        },
+        onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null) },
+        onDrop: (e) => {
+          const from = e.dataTransfer.getData(type)
+          if (!enabled || !from) return
+          e.preventDefault()
+          e.stopPropagation()
+          const position = over ?? 'after'
+          setOver(null)
+          if (from !== id) onDropFrom(from, position)
+        },
+      }, children(handle, hover))
+    }
+
+    function BlockEditor({ t, block, onChange, onRemove, handle, hover, show, tools }) {
+      const removeButton = h('span', { key: 'rm', style: { opacity: hover ? 1 : 0, transition: 'opacity .12s', display: 'inline-flex' } }, h(IconButton, { title: t('remove'), onClick: onRemove }, '✕'))
+      const headRow = (label) => h('div', { style: { ...css.row, gap: 4, minHeight: 26 } }, handle, h('span', { style: css.label }, label), h('span', { style: { flex: 1 } }), removeButton)
       if (block.type === 'reasoning') {
         if (!show.reasoning) return null
         return h('div', { style: css.nested }, headRow(t('reasoning')), h(AutoText, { value: block.text, onChange: (text) => onChange({ ...block, text }) }))
@@ -489,7 +558,7 @@ window.__ModuleLoader__.load({
           onChange({ ...block, result: { ...(result ?? { isError: false }), blocks: [{ type: 'text', text }, ...others] } })
         }
         return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
-          h(ToolCallEditor, { t, block, onChange, tools, head: [...moves(), h(IconButton, { key: 'rm', title: t('remove'), onClick: onRemove }, '✕')] }),
+          h(ToolCallEditor, { t, block, onChange, tools, handle, head: [removeButton] }),
           show.tools
             ? (result === null || result === undefined
               ? h('div', { style: css.row }, h('span', { style: css.warn }, t('noResult')), h('button', { type: 'button', style: css.btn, onClick: () => onChange({ ...block, result: { isError: false, blocks: [{ type: 'text', text: '' }] } }) }, t('addResult')))
@@ -501,7 +570,7 @@ window.__ModuleLoader__.load({
                 h(AutoText, { value: resultText, onChange: setResultText })))
             : null)
       }
-      return h('div', { style: css.nested }, h('div', { style: css.row }, h('span', { style: css.label }, `📎 ${t('attachment')} (${block.type})`), h('span', { style: { flex: 1 } }), ...moves(), h(IconButton, { title: t('remove'), onClick: onRemove }, '✕')))
+      return h('div', { style: css.nested }, h('div', { style: { ...css.row, gap: 4 } }, handle, h('span', { style: css.label }, `📎 ${t('attachment')} (${block.type})`), h('span', { style: { flex: 1 } }), removeButton))
     }
 
     function RawItem({ t, item, onChange }) {
@@ -523,7 +592,7 @@ window.__ModuleLoader__.load({
         error ? h('span', { style: css.warn }, fill(t('rawInvalid'), { message: error })) : null)
     }
 
-    function ItemCard({ t, item, index, total, onChange, onRemove, onMove, onInsert, show, raw, tools }) {
+    function ItemCard({ t, item, index, total, onChange, onRemove, onMove, onMoveTo, onInsert, show, raw, tools }) {
       const isContext = item.kind === 'user' && (item.sourceKind ?? 'user') !== 'user'
       if (isContext && !show.context) return null
       const role = item.kind === 'system' ? 'system' : isContext ? 'context' : item.kind
@@ -550,7 +619,12 @@ window.__ModuleLoader__.load({
           h(AutoText, { value: item.text, onChange: (text) => onChange({ ...item, text }), rows: 4 }))
       } else {
         content = h(React.Fragment, null,
-          (item.blocks ?? []).map((block, i) => h(BlockEditor, { key: block._key, t, block, show, tools, index: i, total: item.blocks.length, onMove: (delta) => moveBlock(i, delta), onChange: (next) => setBlock(i, next), onRemove: () => removeBlock(i) })),
+          (item.blocks ?? []).map((block, i) => h(Draggable, {
+            key: block._key, kind: `block-${item._key}`, id: block._key, t, enabled: item.blocks.length > 1,
+            onDropFrom: (from, position) => onChange({ ...item, blocks: reorder(item.blocks, from, block._key, position) }),
+            onKeyMove: (delta) => moveBlock(i, delta),
+            style: { borderRadius: 6 },
+          }, (handle, hover) => h(BlockEditor, { t, block, show, tools, handle, hover, onChange: (next) => setBlock(i, next), onRemove: () => removeBlock(i) }))),
           item.kind === 'assistant'
             ? h('div', { style: css.row },
               h('button', { type: 'button', style: css.btn, onClick: () => addBlock({ type: 'text', text: '' }) }, t('addText')),
@@ -559,16 +633,22 @@ window.__ModuleLoader__.load({
             : (item.blocks ?? []).some((b) => b.type === 'text') ? null
               : h('div', { style: css.row }, h('button', { type: 'button', style: css.btn, onClick: () => addBlock({ type: 'text', text: '' }) }, t('addText'))))
       }
-      return h('div', { style: css.card, 'data-ctx-item': item.kind },
-        h('div', { style: css.row },
+      return h(Draggable, {
+        kind: 'item', id: item._key, t, enabled: onMoveTo !== undefined,
+        onDropFrom: (from, position) => onMoveTo?.(from, position),
+        onKeyMove: (delta) => onMove?.(delta),
+        style: css.card,
+        attrs: { 'data-ctx-item': item.kind },
+      }, (handle, hover) => h(React.Fragment, null,
+        h('div', { style: { ...css.row, gap: 6 } },
+          handle,
           h('span', { style: css.badge(ROLE_COLORS[role]) }, roleLabel),
           item.ref === undefined && item.messageId === undefined ? h('span', { style: css.label }, `• ${t('edited')}`) : null,
           h('span', { style: { flex: 1 } }),
-          onMove ? h(IconButton, { title: t('up'), onClick: () => onMove(-1), disabled: index === 0 }, '↑') : null,
-          onMove ? h(IconButton, { title: t('down'), onClick: () => onMove(1), disabled: index === total - 1 }, '↓') : null,
-          onInsert ? h(InsertMenu, { t, onInsert }) : null,
-          onRemove ? h(IconButton, { title: t('remove'), onClick: onRemove }, '🗑') : null),
-        content)
+          h('span', { style: { display: 'inline-flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity .12s' } },
+            onInsert ? h(InsertMenu, { t, onInsert }) : null,
+            onRemove ? h(IconButton, { title: t('remove'), onClick: onRemove }, '🗑') : null)),
+        content))
     }
 
     function newItem(kind) {
@@ -711,6 +791,7 @@ window.__ModuleLoader__.load({
           next.splice(j, 0, moved)
           return next
         }),
+        onMoveTo: single ? undefined : (from, position) => update((prev) => reorder(prev, from, item._key, position)),
         onInsert: single ? undefined : (kind) => update((prev) => {
           const i = prev.findIndex((it) => it._key === item._key)
           const next = [...prev]
