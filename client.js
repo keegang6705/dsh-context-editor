@@ -201,7 +201,7 @@ window.__ModuleLoader__.load({
     const css = {
       overlay: { position: 'fixed', inset: 0, zIndex: 2147483000, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'stretch', justifyContent: 'center', padding: '3vh 2vw', boxSizing: 'border-box' },
       overlayTop: { alignItems: 'flex-start', paddingTop: '10vh' },
-      panel: { display: 'flex', flexDirection: 'column', width: 'min(1100px, 100%)', background: 'var(--dsw-alias-bg-layer-1, #1f1f22)', color: 'var(--dsw-alias-label-primary, #eee)', borderRadius: 'var(--dsw-radius-panel, 14px)', boxShadow: 'var(--dsw-elevation-prominent, 0 10px 40px rgba(0,0,0,.5))', border, overflow: 'hidden', fontSize: 13, fontFamily: 'inherit', maxHeight: '94vh' },
+      panel: { display: 'flex', flexDirection: 'column', width: 'min(1100px, 100%)', background: 'var(--dsw-alias-bg-layer-1, #1f1f22)', color: 'var(--dsw-alias-label-primary, #eee)', borderRadius: 'var(--dsw-radius-panel, 14px)', boxShadow: 'var(--dsw-elevation-prominent, 0 10px 40px rgba(0,0,0,.5))', border, overflow: 'hidden', fontSize: 13, fontFamily: 'inherit', maxHeight: '100%' },
       head: { display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderBottom: border, flexWrap: 'wrap' },
       body: { flex: 1, overflow: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 },
       foot: { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: border, flexWrap: 'wrap' },
