@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-editor",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Edit every message in a DeepSeek Harness chat context: system prompt, user and context messages, assistant text, reasoning, tool calls and results, in Chat and Trajectory.",
   "type": "module",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "dsh-plugin"
   ],
   "engines": {
-    "dsh": ">=0.2.0"
+    "dsh": "^0.2.3-alpha.4"
   },
   "dsh": {
     "bundle": {
@@ -44,6 +44,8 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
     "@deepseek-ai/dsh-session": "*",
+    "@deepseek-ai/dsh-session-data": "*",
+    "@deepseek-ai/dsh-session-store": "*",
     "react": "*",
     "react-dom": "*"
   },

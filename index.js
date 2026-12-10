@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
-import { Session, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset, buildSessionHeader } from '@deepseek-ai/dsh-session'
+import { Session } from '@deepseek-ai/dsh-session-store'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
 
 export const name = 'dsh-context-editor'
 export const inject = ['webServer', 'connection', 'agents', 'sessions', 'workspaceRegistry']
@@ -96,7 +98,12 @@ async function openSource(ctx, sessionId) {
     throw new ApiError('not-found', `Chat not found: ${String(error?.message ?? error)}`, 404)
   }
   try {
-    const session = Session.create(id, observation.events, observation.header, observation.inheritedEventCount, ctx.sessions.messageProjections)
+    const data = new ArraySessionData({
+      header: observation.header,
+      inheritedEventCount: observation.inheritedEventCount,
+      events: [...observation.events],
+    })
+    const session = Session.fromData(data, { mode: 'restore', projections: ctx.sessions.messageProjections })
     return { session, agent: undefined, live: false, release() { observation[Symbol.dispose]?.() } }
   } catch (error) {
     observation[Symbol.dispose]?.()
@@ -231,7 +238,11 @@ function messageId() {
 function buildSeed(source, wireItems, options) {
   const sourceEvents = sourceEventsOf(source)
   const byseq = (seq) => (Number.isSafeInteger(seq) ? sourceEvents[seq] : undefined)
-  const rebuilt = Session.create(SessionId(`session-ctxedit-${randomUUID()}`))
+  const rebuilt = Session.fromData(new ArraySessionData({
+    header: buildSessionHeader(SessionId(`session-ctxedit-${randomUUID()}`)),
+    inheritedEventCount: SessionLogOffset(0),
+    events: [],
+  }), { mode: 'create' })
   const now = Date.now()
   let turn = 0
   let step = 0
